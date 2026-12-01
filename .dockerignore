@@ -1,0 +1,4 @@
+*
+!Dockerfile
+!target/
+!target/devops-demo-1.0.0.jar

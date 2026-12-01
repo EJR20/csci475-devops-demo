@@ -1,0 +1,11 @@
+target/
+evidence/
+*.kubeconfig
+kubeconfig*
+.kube/
+.docker/
+.env
+.env.*
+*.key
+*.pfx
+local-smoke-test.txt
