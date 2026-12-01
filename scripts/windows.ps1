@@ -18,9 +18,32 @@ switch ($Stage) {
   try {
    # Keep the login out of the Windows credential store and other Docker configurations.
    '{"auths":{"https://index.docker.io/v1/":{}}}' | Set-Content -Encoding ascii (Join-Path $env:DOCKER_CONFIG 'config.json')
-   ([string]$env:DH_TOKEN).Trim() | docker login --username $env:DH_USER --password-stdin
-   if ($LASTEXITCODE -ne 0) { throw 'Docker login failed' }
-   docker push $env:IMAGE
+   $docker = (Get-Command docker.exe -CommandType Application).Source
+   $token = ([string]$env:DH_TOKEN).Trim()
+   if ($token -notmatch '^dckr_pat_[A-Za-z0-9_-]+$') {
+    throw 'Enter a Docker Hub personal access token in the dockerhub credential password field.'
+   }
+   $login = New-Object Diagnostics.ProcessStartInfo
+   $login.FileName = $docker
+   $login.Arguments = '--config "{0}" login --username {1} --password-stdin' -f $env:DOCKER_CONFIG, $env:DH_USER
+   $login.UseShellExecute = $false
+   $login.CreateNoWindow = $true
+   $login.RedirectStandardInput = $true
+   $bytes = [Text.Encoding]::UTF8.GetBytes($token)
+   $token = $null
+   $loginProcess = $null
+   try {
+    $loginProcess = [Diagnostics.Process]::Start($login)
+    $stdin = $loginProcess.StandardInput.BaseStream
+    $stdin.Write($bytes, 0, $bytes.Length)
+    $stdin.Close()
+    $loginProcess.WaitForExit()
+    if ($loginProcess.ExitCode -ne 0) { throw 'Docker Hub rejected the token stored in Jenkins.' }
+   } finally {
+    [Array]::Clear($bytes, 0, $bytes.Length)
+    if ($loginProcess) { $loginProcess.Dispose() }
+   }
+   & $docker --config $env:DOCKER_CONFIG push $env:IMAGE
    if ($LASTEXITCODE -ne 0) { throw 'Docker push failed' }
   } finally {
    $config = Join-Path $env:DOCKER_CONFIG 'config.json'
