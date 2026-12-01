@@ -89,7 +89,8 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
   name: csci475-jenkins-evidence
-'@ | Invoke-Kubectl --context $context apply -f -
+'@ | & $kubectl --context $context apply -f -
+if ($LASTEXITCODE -ne 0) { throw 'Applying the Jenkins namespace and RBAC rules failed.' }
 
 $token = Invoke-Kubectl --context $context -n $namespace create token $account --duration=8h
 if (!$token) { throw 'Kubernetes did not return a service account token.' }

@@ -18,7 +18,7 @@ switch ($Stage) {
   try {
    # Keep the login out of the Windows credential store and other Docker configurations.
    '{"auths":{"https://index.docker.io/v1/":{}}}' | Set-Content -Encoding ascii (Join-Path $env:DOCKER_CONFIG 'config.json')
-   $env:DH_TOKEN | docker login --username $env:DH_USER --password-stdin
+   ([string]$env:DH_TOKEN).Trim() | docker login --username $env:DH_USER --password-stdin
    if ($LASTEXITCODE -ne 0) { throw 'Docker login failed' }
    docker push $env:IMAGE
    if ($LASTEXITCODE -ne 0) { throw 'Docker push failed' }
